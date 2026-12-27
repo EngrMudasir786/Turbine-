@@ -90,6 +90,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none
 main{width:100%;max-width:100%;overflow-x:clip}
 .grid,.acts,.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .acts button,.two div,.line b,.grow{min-width:0;overflow-wrap:anywhere}
+.acts button{gap:10px;padding:12px 10px;font-size:14px;overflow-wrap:normal}
+.acts button span{white-space:nowrap}.acts button .ic,.acts button.main .ic{width:40px;height:40px;padding:9px}
+.card>.row .s{flex:1;margin:12px 0 0;padding:13px 6px;font-size:14px;white-space:nowrap}
+.card.sheet{padding:4px 16px}
+.item{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item b{font-size:16px;font-weight:500}.item .amt{font-weight:700;font-size:16px;white-space:nowrap}
+.item.total b,.item.total .amt{font-weight:800}
+.acts button{flex-direction:column;justify-content:center;text-align:center;gap:8px;padding:14px 6px}
+.acts button span{white-space:normal;max-width:100%}
+.line b{font-weight:400}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="splash" onclick="this.hidden=true">
@@ -161,8 +171,9 @@ const rv=(b,t)=>D.r[rk(b,t)]||(b==='D'&&t==='time'?(D.r.time||0)+(D.r.st||0):0);
 const line=(l,v)=>`<div class="line"><span>${l}</span><b>${v}</b></div>`;
 function ledger(){const c=find(D.c,cur),t=tot(cur),by=b=>{const e=t.e.filter(x=>(x.bj||'B')===b);return hm(e.reduce((s,x)=>s+x.min,0))+' | '+rs(e.reduce((s,x)=>s+x.amt,0))};
 return`<div class="seg">${['B','S','D'].map(b=>`<button class="${bj===b?'on':''}" onclick="bj='${b}';render()">⚡ ${bn(b)}</button>`).join('')}</div>`+stats(t)+
-`<div class="acts">${act('add','Nayi entry','entry()','main')+act('money','Payment','pay()')+act('file','PDF report','report()')+act('send','Share','share()')}</div><div class="card">${line('Mobile',esc(c.phone)||'-')+line('Badi Bijli',by('B'))+line('Choti Bijli',by('S'))+line('Dono Bijli',by('D'))+line('Purana Hisab',rs(c.old||0))+(c.on?line('Purani tafseel',esc(c.on)):'')+line('Remarks',esc(c.rm)||'-')}<div class="row"><button class="s" onclick="cust('${cur}')">Customer edit</button><button class="s danger" onclick="del('c','${cur}')">Delete</button></div></div><h3>Hisab (detail ke liye dabayein)</h3>`+
-([...t.e.map(x=>({...x,k:'e'})),...t.p.map(x=>({...x,k:'p'}))].sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u).map(x=>`<div class="card row" onclick="view('${x.k}','${x.id}')"><div class="grow"><span class="tag ${x.k==='p'?'P':x.bj||'B'}">${x.k==='p'?'Payment':bn(x.bj)}</span><b>${x.k==='p'?'':x.type==='time'?hm(x.min):x.units+' units'}</b><small>${x.date}${x.rm?' | '+esc(x.rm):''}</small></div><b class="${x.k==='p'?'ok':''}">${rs(x.amt)}</b><span>›</span></div>`).join('')||'<div class="card">Abhi koi entry nahi.</div>')}
+`<div class="acts">${act('add','Nayi entry','entry()','main')+act('money','Payment','pay()')+act('file','PDF report','report()')+act('send','Share','share()')}</div><div class="card">${line('Mobile',esc(c.phone)||'-')+line('Badi Bijli',by('B'))+line('Choti Bijli',by('S'))+line('Dono Bijli',by('D'))+line('Purana Hisab',rs(c.old||0))+(c.on?line('Purani tafseel',esc(c.on)):'')+line('Remarks',esc(c.rm)||'-')}<div class="row"><button class="s" onclick="cust('${cur}')">Customer edit</button><button class="s danger" onclick="del('c','${cur}')">Delete</button></div></div>`+sheet('Pani ka Bill','e',t.e,t.amt-(c.old||0))+sheet('Payments','p',t.p,t.paid)}
+function sheet(title,k,a,sum){const d=s=>s.split('-').reverse().join('-');
+return`<h3>${title}</h3><div class="card sheet">${[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.u-x.u).map(x=>`<div class="item" onclick="view('${k}','${x.id}')"><div class="grow"><b>${k==='p'?'Payment mili':x.type==='time'?hm(x.min):x.units+' units'}</b><small>${d(x.date)}${k==='e'?' • '+bn(x.bj):''}${x.rm?' • '+esc(x.rm):''}</small></div><span class="amt ${k==='p'?'ok':''}">${rs(x.amt)}</span><span>›</span></div>`).join('')||'<div class="item">Abhi koi record nahi.</div>'}<div class="item total"><b class="grow">Total</b><span class="amt">${rs(sum)}</span></div></div>`}
 function report(){if(!window.Android||!Android.report)return alert('Nayi APK install karein');
 const c=find(D.c,cur),t=tot(cur),by=(a,b)=>a.date.localeCompare(b.date);
 const table=(head,rows)=>`<table><tr>${head.map(x=>'<th>'+x+'</th>').join('')}</tr>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="6">Koi record nahi</td></tr>'}</table>`;
