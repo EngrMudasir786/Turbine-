@@ -61,6 +61,18 @@ nav{left:12px;right:12px;bottom:12px;border-radius:24px;box-shadow:0 8px 24px #0
 .load i{display:block;height:100%;background:#fde68a;animation:ld 3.6s linear forwards}
 @keyframes ld{from{width:0}to{width:100%}}
 .ripple{animation:flow .9s linear infinite;stroke-dasharray:24 24}
+nav{left:10px;right:10px;padding:6px}
+nav button{flex:1;min-width:0;width:auto;margin:0;padding:9px 2px;font-size:13px;background:none}
+nav button.on{background:linear-gradient(135deg,#0891b2,#075985);color:#fff;border-radius:18px}
+.seg{display:flex;background:#fff;border-radius:18px;padding:5px;gap:5px;margin-bottom:12px;box-shadow:0 6px 18px #07598518}
+.seg button{margin:0;background:none;color:#5a7688}.seg button.on{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#dbeafe;color:#1e40af;margin-right:6px}
+.tag.S{background:#fef3c7;color:#92400e}.tag.P{background:#d1fae5;color:#065f46}
+.line{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e0f2fe}.line span{color:#5a7688}.line b{text-align:right;white-space:pre-wrap}
+label{font-size:13px;font-weight:700;color:#075985}
+textarea{width:100%;padding:13px;margin:5px 0 10px;border:1px solid #a9cbd9;border-radius:14px;font-size:16px}
+.card:active{transform:scale(.98)}
+.tag.D{background:#ede9fe;color:#5b21b6}.seg button{flex:1;padding:12px 4px;font-size:13px}
 </style></head><body>
 <div id="splash" onclick="this.hidden=true">
 <div class="title"><h1>Atif Kamal<br>Turbine</h1><p>Pani ka hisab, saaf aur asaan</p></div>
@@ -85,7 +97,7 @@ nav{left:12px;right:12px;bottom:12px;border-radius:24px;box-shadow:0 8px 24px #0
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let D=load('data',{c:[],e:[],p:[],r:{time:0,unit:0,u:0}}),S=load('set',{}),tab='home',cur=null,q='';
+let D=load('data',{c:[],e:[],p:[],r:{time:0,unit:0,u:0}}),S=load('set',{}),tab='home',cur=null,bj='B',q='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
 const rs=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
 const hm=m=>Math.floor(m/60)+' gh '+Math.round(m%60)+' min';
@@ -96,7 +108,7 @@ const names={home:'Dashboard',cust:'Customers',set:'Settings'};
 function keep(){save('data',D);sync(false)}
 function put(list,o){o.u=Date.now();if(!o.id){o.id=o.u+'-'+Math.random().toString(36).slice(2,7);D[list].push(o)}else Object.assign(find(D[list],o.id),o);keep()}
 function tot(id){const f=x=>!id||x.cid===id,e=live(D.e).filter(f),p=live(D.p).filter(f),sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
-const amt=sum(e,'amt'),paid=sum(p,'amt');return{e,p,amt,paid,due:amt-paid,min:sum(e,'min'),units:sum(e,'units')}}
+const old=sum(live(D.c).filter(c=>!id||c.id===id),'old'),amt=old+sum(e,'amt'),paid=sum(p,'amt');return{e,p,amt,paid,due:amt-paid,min:sum(e,'min'),units:sum(e,'units')}}
 const tile=(c,l,v)=>`<div class="tile" style="background:${c}">${l}<b>${v}</b></div>`;
 function stats(t){const p=t.amt?Math.min(100,Math.round(t.paid/t.amt*100)):0;
 return`<div class="card hero"><div class="tank"><div class="liq" style="height:${p}%"></div><b>${p}%</b></div><div><small>${t.due<0?'Advance':'Baqaya raqam'}</small><div class="big ${t.due>0?'due':'ok'}">${rs(Math.abs(t.due))}</div><small>Tank batata hai kitni wasooli ho chuki hai</small></div></div>
@@ -109,39 +121,57 @@ function render(){$('main').oninput=null;
 $('head').innerHTML=esc(cur?find(D.c,cur).name:tab==='home'?'Atif Turbine':names[tab])+`<small>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small>`;
 $('nav').innerHTML=Object.keys(names).map(k=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${({home:'🏠',cust:'👥',set:'⚙️'})[k]} ${names[k]}</button>`).join('');
 let h='';
-if(cur){const t=tot(cur);
-h=stats(t)+`<button onclick="entry()">Nayi entry</button><button onclick="pay()">Payment lein</button><div class="row" style="margin:10px 0"><button class="s" onclick="cust('${cur}')">Customer edit</button><button class="s" onclick="del('c','${cur}')">Customer delete</button></div>`+
-[...t.e.map(x=>({...x,k:'e'})),...t.p.map(x=>({...x,k:'p'}))].sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u).map(x=>`<div class="card"><div class="row"><b>${x.k==='p'?'Payment':x.type==='time'?hm(x.min):x.units+' units'}</b><span class="${x.k==='p'?'ok':''}">${rs(x.amt)}</span></div><small>${x.date}${x.k==='e'?' | Rate '+x.rate:''}</small><div class="row"><button class="s" onclick="${x.k==='e'?'entry':'pay'}('${x.id}')">Edit</button><button class="s" onclick="del('${x.k}','${x.id}')">Delete</button></div></div>`).join('')}
+if(cur)h=ledger()
 else if(tab==='home'){const top=live(D.c).map(c=>({c,d:tot(c.id).due})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,5);
-h=stats(tot())+`<div class="grid"><button onclick="go('cust');cust()">＋ Naya customer</button><button onclick="go('cust')">📝 Entry / Payment</button></div><div class="card row" onclick="go('set')"><span>⏱ <b>${rs(D.r.time)}</b> fi ghanta</span><span>⚡ <b>${rs(D.r.unit)}</b> fi unit</span></div>`+chart()+'<h3>Sab se zyada baqaya</h3>'+(top.map(x=>`<div class="card row" onclick="open_('${x.c.id}')"><div class="av">${esc(x.c.name[0].toUpperCase())}</div><b class="grow">${esc(x.c.name)}</b><span class="due">${rs(x.d)}</span></div>`).join('')||'<div class="card">Koi baqaya nahi.</div>')}
+h=stats(tot())+`<div class="grid"><button onclick="go('cust');cust()">＋ Naya customer</button><button onclick="go('cust')">📝 Entry / Payment</button></div><div class="card" onclick="go('set')">${['B','S','D'].map(b=>line('⚡ '+bn(b),rs(rv(b,'time'))+'/ghanta, '+rs(rv(b,'unit'))+'/unit')).join('')}</div>`+chart()+'<h3>Sab se zyada baqaya</h3>'+(top.map(x=>`<div class="card row" onclick="open_('${x.c.id}')"><div class="av">${esc(x.c.name[0].toUpperCase())}</div><b class="grow">${esc(x.c.name)}</b><span class="due">${rs(x.d)}</span></div>`).join('')||'<div class="card">Koi baqaya nahi.</div>')}
 else if(tab==='cust')h=`<button onclick="cust()">Naya customer</button><input placeholder="Naam ya mobile se talash" value="${esc(q)}" oninput="q=this.value;$('ls').innerHTML=list()"><div id="ls">${list()}</div>`;
-else h=`<div class="card"><b>Rates (PKR)</b><br>Fi ghanta<input id="rt" type="number" value="${D.r.time}">Fi unit<input id="ru" type="number" value="${D.r.unit}"><button onclick="rates()">Rate save karein</button></div>
+else h=`<div class="card"><h3>⚡ Badi Bijli</h3><label>Fi ghanta</label><input id="rt" type="number" value="${D.r.time}"><label>Fi unit</label><input id="ru" type="number" value="${D.r.unit}"><h3>⚡ Choti Bijli</h3><label>Fi ghanta</label><input id="st" type="number" value="${D.r.st||0}"><label>Fi unit</label><input id="su" type="number" value="${D.r.su||0}"><h3>⚡ Dono Bijli (ikathi)</h3><label>Fi ghanta (khali = Badi + Choti)</label><input id="dt" type="number" value="${D.r.dt||''}"><label>Fi unit</label><input id="du" type="number" value="${D.r.du||''}"><button onclick="rates()">Rate save karein</button></div>
 <div class="card"><b>Online backup</b><small>${S.last?'Aakhri sync: '+S.last:'Abhi sync nahi hua'}</small>
 <input id="key" placeholder="Firebase Web API Key" value="${esc(S.key)}"><input id="url" placeholder="Database URL (https://...)" value="${esc(S.url)}"><input id="em" type="email" placeholder="Email" value="${esc(S.email)}"><input id="pw" type="password" placeholder="Password (kam az kam 6)">
 <button onclick="login('signInWithPassword')">Login aur sync</button><button onclick="login('signUp')">Naya account banayein</button><button onclick="sync(true)">Abhi sync karein</button></div>
 <div class="card"><b>File backup</b><button onclick="backup()">Backup file save karein</button><small>Restore karne ke liye file chunein</small><input type="file" onchange="restore(this)"></div>
 <div class="card"><b>PIN lock</b><input id="np" type="password" inputmode="numeric" placeholder="Naya PIN (khali = lock band)"><button onclick="S.pin=$('np').value;save('set',S);alert('PIN save ho gaya')">PIN save karein</button></div>`;
 $('main').innerHTML=h}
+const bn=b=>b==='S'?'Choti Bijli':b==='D'?'Dono Bijli':'Badi Bijli';
+const rk=(b,t)=>b==='S'?(t==='time'?'st':'su'):b==='D'?(t==='time'?'dt':'du'):t;
+const rv=(b,t)=>D.r[rk(b,t)]||(b==='D'&&t==='time'?(D.r.time||0)+(D.r.st||0):0);
+const line=(l,v)=>`<div class="line"><span>${l}</span><b>${v}</b></div>`;
+function ledger(){const c=find(D.c,cur),t=tot(cur),by=b=>{const e=t.e.filter(x=>(x.bj||'B')===b);return hm(e.reduce((s,x)=>s+x.min,0))+' | '+rs(e.reduce((s,x)=>s+x.amt,0))};
+return`<div class="seg">${['B','S','D'].map(b=>`<button class="${bj===b?'on':''}" onclick="bj='${b}';render()">⚡ ${bn(b)}</button>`).join('')}</div>`+stats(t)+
+`<div class="grid"><button onclick="entry()">＋ Nayi entry</button><button onclick="pay()">💵 Payment lein</button></div><div class="card">${line('Mobile',esc(c.phone)||'-')+line('Badi Bijli',by('B'))+line('Choti Bijli',by('S'))+line('Dono Bijli',by('D'))+line('Purana Hisab',rs(c.old||0))+(c.on?line('Purani tafseel',esc(c.on)):'')+line('Remarks',esc(c.rm)||'-')}<div class="row"><button class="s" onclick="cust('${cur}')">Customer edit</button><button class="s" onclick="del('c','${cur}')">Delete</button></div></div><div class="grid"><button onclick="report()">📄 PDF report</button><button onclick="share()">📤 WhatsApp / Share</button></div><h3>Hisab (detail ke liye dabayein)</h3>`+
+([...t.e.map(x=>({...x,k:'e'})),...t.p.map(x=>({...x,k:'p'}))].sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u).map(x=>`<div class="card row" onclick="view('${x.k}','${x.id}')"><div class="grow"><span class="tag ${x.k==='p'?'P':x.bj||'B'}">${x.k==='p'?'Payment':bn(x.bj)}</span><b>${x.k==='p'?'':x.type==='time'?hm(x.min):x.units+' units'}</b><small>${x.date}${x.rm?' | '+esc(x.rm):''}</small></div><b class="${x.k==='p'?'ok':''}">${rs(x.amt)}</b><span>›</span></div>`).join('')||'<div class="card">Abhi koi entry nahi.</div>')}
+function report(){if(!window.Android||!Android.report)return alert('Nayi APK install karein');
+const c=find(D.c,cur),t=tot(cur),by=(a,b)=>a.date.localeCompare(b.date);
+const table=(head,rows)=>`<table><tr>${head.map(x=>'<th>'+x+'</th>').join('')}</tr>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="6">Koi record nahi</td></tr>'}</table>`;
+Android.report(`<meta charset="utf-8"><style>body{font-family:sans-serif;font-size:12px;color:#0b2d42}h1{color:#075985;margin:0}table{width:100%;border-collapse:collapse}th,td{border:1px solid #a9cbd9;padding:6px;text-align:left}th{background:#e0f2fe}</style>
+<h1>Atif Kamal Turbine</h1><p><b>${esc(c.name)}</b> ${esc(c.phone)}<br>Report ki tareekh: ${today()}${c.rm?'<br>Remarks: '+esc(c.rm):''}</p>${c.old?'<p><b>Purana Hisab: '+rs(c.old)+'</b> '+esc(c.on)+'</p>':''}<h3>Pani ka hisab</h3>`+
+table(['Tareekh','Bijli','Time / Units','Rate','Raqam','Remarks'],[...t.e].sort(by).map(x=>[x.date,bn(x.bj),x.type==='time'?hm(x.min):x.units+' units',x.rate,rs(x.amt),esc(x.rm)]))+'<h3>Payments</h3>'+
+table(['Tareekh','Raqam','Remarks'],[...t.p].sort(by).map(x=>[x.date,rs(x.amt),esc(x.rm)]))+
+`<h3>Khulasa</h3>`+table(['Total time','Units','Total raqam','Wasool',t.due<0?'Advance':'Baqaya'],[[hm(t.min),+t.units.toFixed(2),rs(t.amt),rs(t.paid),'<b>'+rs(Math.abs(t.due))+'</b>']]),'Report-'+c.name)}
+function share(){if(!window.Android||!Android.share)return alert('Nayi APK install karein');const c=find(D.c,cur),t=tot(cur);
+Android.share(`Atif Kamal Turbine\n${c.name}\nTareekh: ${today()}\nTotal time: ${hm(t.min)}\nUnits: ${+t.units.toFixed(2)}\nTotal raqam (purane samait): ${rs(t.amt)}\nWasool: ${rs(t.paid)}\n${t.due<0?'Advance':'Baqaya'}: ${rs(Math.abs(t.due))}`)}
+function view(k,id){const x=find(D[k],id),c=find(D.c,x.cid);$('head').textContent=k==='p'?'Payment detail':'Pani ki detail';
+$('main').innerHTML=`<div class="card">${line('Customer',esc(c.name))+line('Tareekh',x.date)+(k==='e'?line('Bijli',bn(x.bj))+line('Hisab',x.type==='time'?'Time wise':'Unit wise')+line(x.type==='time'?'Time':'Units',x.type==='time'?hm(x.min):x.units)+line('Rate',rs(x.rate)+(x.type==='time'?' fi ghanta':' fi unit')):'')+line('Raqam',rs(x.amt))+line('Remarks',esc(x.rm)||'-')+line('Aakhri tabdeeli',new Date(x.u).toLocaleString('en-GB'))}<button onclick="${k==='e'?'entry':'pay'}('${id}')">Edit</button><button class="s" onclick="del('${k}','${id}')">Delete</button> <button class="s" onclick="render()">Wapas</button></div>`;scrollTo(0,0)}
 function go(k){tab=k;cur=null;render()}
-function open_(id){cur=id;render()}
+function open_(id){cur=id;bj='B';render()}
 function form(title,html){$('head').textContent=title;$('main').innerHTML=`<div class="card">${html}<button id="ok">Save</button><button class="s" onclick="render()">Wapas</button></div>`;scrollTo(0,0)}
-function cust(id){const c=find(D.c,id)||{};form('Customer',`<input id="n" placeholder="Naam" value="${esc(c.name)}"><input id="m" type="tel" placeholder="Mobile number" value="${esc(c.phone)}">`);
-$('ok').onclick=()=>{if(!$('n').value.trim())return alert('Naam likhein');put('c',{id:c.id,name:$('n').value.trim(),phone:$('m').value});render()}}
+function cust(id){const c=find(D.c,id)||{};form('Customer',`<input id="n" placeholder="Naam" value="${esc(c.name)}"><input id="m" type="tel" placeholder="Mobile number" value="${esc(c.phone)}"><textarea id="rm" placeholder="Remarks">${esc(c.rm)}</textarea><label>Purana Hisab</label><input id="old" type="number" placeholder="Raqam, na ho to khali" value="${c.old||''}"><input id="on" placeholder="Purane hisab ki tafseel (copy page, tareekh)" value="${esc(c.on)}">`);
+$('ok').onclick=()=>{if(!$('n').value.trim())return alert('Naam likhein');put('c',{id:c.id,name:$('n').value.trim(),phone:$('m').value,rm:$('rm').value.trim(),old:+$('old').value||0,on:$('on').value.trim()});render()}}
 function entry(id){const x=find(D.e,id)||{type:S.type||'time',date:today(),min:0};
-form('Entry',`<input id="d" type="date" value="${x.date}"><select id="ty"><option value="time">Time wise</option><option value="unit">Unit wise</option></select>
+form('Entry',`<label>Bijli</label><select id="bj"><option value="B">Badi Bijli</option><option value="S">Choti Bijli</option><option value="D">Dono Bijli</option></select><label>Tareekh</label><input id="d" type="date" value="${x.date}"><label>Hisab ka tareeqa</label><select id="ty"><option value="time">Time wise</option><option value="unit">Unit wise</option></select>
 <div id="tm">Ghante<input id="h" type="number" value="${Math.floor(x.min/60)||''}">Minute<input id="mi" type="number" value="${x.min%60||''}"></div>
-<div id="un">Units<input id="un_" type="number" value="${x.units||''}"></div>Rate<input id="r" type="number"><h2 id="am"></h2>`);
-const calc=()=>{const t=$('ty').value==='time',min=t?(+$('h').value)*60+(+$('mi').value):0,units=t?0:+$('un_').value,rate=+$('r').value;return{type:$('ty').value,min,units,rate,amt:Math.round((t?min/60:units)*rate)}};
+<div id="un">Units<input id="un_" type="number" value="${x.units||''}"></div><label>Rate</label><input id="r" type="number"><textarea id="rm" placeholder="Remarks">${esc(x.rm)}</textarea><h2 id="am"></h2>`);
+const calc=()=>{const t=$('ty').value==='time',min=t?(+$('h').value)*60+(+$('mi').value):0,units=t?0:+$('un_').value,rate=+$('r').value;return{bj:$('bj').value,rm:$('rm').value.trim(),type:$('ty').value,min,units,rate,amt:Math.round((t?min/60:units)*rate)}};
 const show=()=>$('am').textContent=rs(calc().amt);
-const sw=()=>{const t=$('ty').value;$('tm').hidden=t!=='time';$('un').hidden=t!=='unit';$('r').value=x.id&&t===x.type?x.rate:D.r[t];show()};
-$('ty').value=x.type;sw();$('ty').onchange=sw;$('main').oninput=show;
+const sw=()=>{const t=$('ty').value;$('tm').hidden=t!=='time';$('un').hidden=t!=='unit';const b=$('bj').value;$('r').value=x.id&&t===x.type&&b===(x.bj||'B')?x.rate:rv(b,t)||'';show()};
+$('ty').value=x.type;$('bj').value=x.id?x.bj||'B':bj;sw();$('ty').onchange=sw;$('bj').onchange=sw;$('main').oninput=show;
 $('ok').onclick=()=>{const v=calc();if(!(v.amt>0)||v.min<0||v.units<0)return alert('Time/units aur rate sahi likhein');
-if(!x.id){D.r[v.type]=v.rate;D.r.u=Date.now();S.type=v.type;save('set',S)}
+if(!x.id){if(!(v.bj==='D'&&v.rate===rv('D',v.type)))D.r[rk(v.bj,v.type)]=v.rate;D.r.u=Date.now();S.type=v.type;save('set',S)}
 put('e',{id:x.id,cid:x.cid||cur,date:$('d').value||today(),...v});render()}}
-function pay(id){const x=find(D.p,id)||{date:today()};form('Payment',`<input id="d" type="date" value="${x.date}"><input id="a" type="number" placeholder="Raqam" value="${x.amt||''}">`);
-$('ok').onclick=()=>{const a=+$('a').value;if(!(a>0))return alert('Raqam likhein');put('p',{id:x.id,cid:x.cid||cur,date:$('d').value||today(),amt:a});render()}}
+function pay(id){const x=find(D.p,id)||{date:today()};form('Payment',`<input id="d" type="date" value="${x.date}"><input id="a" type="number" placeholder="Raqam" value="${x.amt||''}"><textarea id="rm" placeholder="Remarks">${esc(x.rm)}</textarea>`);
+$('ok').onclick=()=>{const a=+$('a').value;if(!(a>0))return alert('Raqam likhein');put('p',{id:x.id,cid:x.cid||cur,date:$('d').value||today(),amt:a,rm:$('rm').value.trim()});render()}}
 function del(k,id){if(!confirm('Pakka delete karna hai?'))return;put(k,{id,del:1});if(k==='c'){for(const l of['e','p'])D[l].filter(x=>x.cid===id).forEach(x=>{x.del=1;x.u=Date.now()});cur=null;keep()}render()}
-function rates(){D.r={time:+$('rt').value,unit:+$('ru').value,u:Date.now()};keep();alert('Rate save ho gaye')}
+function rates(){D.r={time:+$('rt').value,unit:+$('ru').value,st:+$('st').value,su:+$('su').value,dt:+$('dt').value,du:+$('du').value,u:Date.now()};keep();alert('Rate save ho gaye')}
 function merge(o){if(!o)return;for(const k of['c','e','p']){const m=new Map(D[k].map(x=>[x.id,x]));for(const x of o[k]||[])if(!m.has(x.id)||x.u>m.get(x.id).u)m.set(x.id,x);D[k]=[...m.values()]}if(o.r&&o.r.u>D.r.u)D.r=o.r;save('data',D)}
 async function api(url,opt){const r=await fetch(url,opt),j=await r.json();if(!r.ok)throw Error(j.error?.message||j.error||r.status);return j}
 async function login(mode){S.key=$('key').value.trim();S.url=$('url').value.trim().replace(/\/+$/,'');S.email=$('em').value.trim();save('set',S);
